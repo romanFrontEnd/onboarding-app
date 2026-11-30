@@ -5,5 +5,5 @@ resources:
   - ../../../base/service-b
 images:
   - name: service-b
-    newTag: 9c088b9
+    newTag: 0999763
 
