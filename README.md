@@ -38,14 +38,55 @@ make down        # deletes the minikube profile and everything in it
 |---|---|
 | 1 Service DNS, URL is config | `kubectl -n onboarding get deploy service-a -o yaml` shows `SERVICE_B_URL=http://service-b` |
 | 2 Probes | Deployments declare `/q/health/ready` and `/q/health/live`. service-a stays ready when service-b is down |
-| 3 Slow or unavailable service-b | `kubectl -n onboarding scale deploy/service-b --replicas=0`, then call service-a: 503 `SERVICE_B_UNAVAILABLE`. ArgoCD `selfHeal` restores the replica within seconds; pause auto-sync on `service-b` to keep it down |
+| 3 Slow or unavailable service-b | `make service-down SERVICE=service-b`, then call service-a: 503 `SERVICE_B_UNAVAILABLE`. See "Demo scenarios" |
 | 4 Immutable tags | `make release SERVICE=service-b ARGS="--push"` builds, loads, pins the new tag in Git; ArgoCD rolls it out |
 | 5 Applications in Git | `deploy/argocd/`; `make status` shows Synced and Healthy |
 | 6 Overlays | `deploy/overlays/local` (deployed) and `deploy/overlays/example` (2 replicas, DEBUG log, 3000 ms timeout): `kubectl kustomize deploy/overlays/example/service-a` |
-| 7 Tracing | the `X-Transaction-Id` header is propagated and logged; one is generated when absent. `kubectl -n onboarding logs deploy/service-b \| grep demo-1` |
+| 7 Tracing | the `X-Transaction-Id` header is propagated, logged and attached to spans as `transaction.id`; one is generated when absent. See "Tracing with Jaeger" |
 | 8 Tests without service-b | `cd services/service-a && mvn test` (WireMock) |
 | 9 Reproducible | `make up` from a clean machine with the prerequisites above |
 | 10 Credentials never committed | see "Private repository" below |
+
+## Demo scenarios
+
+### Send a request and trace it
+
+```bash
+make forward &                                                    # service-a on http://localhost:8080
+kubectl -n onboarding port-forward svc/jaeger 16686:16686 &       # Jaeger UI on http://localhost:16686
+curl -H "X-Transaction-Id: demo-3" "http://localhost:8080/api/v1/combined?name=Roman"
+```
+
+In Jaeger pick service `service-a`, put `transaction.id=demo-3` in the Tags box and click Find Traces. The trace has 5 spans across both services: `GET /api/v1/combined`, `getCombined`, the client call `GET /api/v1/hello`, then `GET /api/v1/hello` and `getHello` in service-b. Only requests sent after the `transaction.id` change are searchable this way.
+
+### Tracing with Jaeger
+
+Jaeger all-in-one is deployed by ArgoCD (`deploy/base/jaeger`, `deploy/overlays/local/jaeger`, `deploy/argocd/apps/jaeger.yaml`). Both services export OTLP/HTTP to `http://jaeger:4318` (`QUARKUS_OTEL_EXPORTER_OTLP_ENDPOINT` in the Deployments, SDK enabled). Logs also carry `traceId` and `spanId`: `kubectl -n onboarding logs deploy/service-a | grep demo-3` gives the id to paste into "Lookup by Trace ID". `quarkus.otel.metrics.enabled` and `quarkus.otel.logs.enabled` are build-time properties; Jaeger only accepts traces, so export warnings for them are expected.
+
+### Emulate a service outage
+
+```bash
+make service-down SERVICE=service-b   # pauses ArgoCD auto-sync on onboarding-root and the service, scales to 0
+curl -i "http://localhost:8080/api/v1/combined?name=Roman"   # 503 SERVICE_B_UNAVAILABLE after the 2 s timeout and 2 retries
+make service-up SERVICE=service-b     # re-applies deploy/argocd/root.yaml (auto-sync back), ArgoCD restores the replicas
+```
+
+Without the pause, ArgoCD `selfHeal` would scale the Deployment back within seconds. Works for `service-a` or `service-b`. The failing request shows up in Jaeger by its `transaction.id`.
+
+### Show the infrastructure
+
+```bash
+kubectl -n argocd port-forward svc/argocd-server 8443:443        # ArgoCD UI on https://localhost:8443, user admin
+kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d
+k9s -n onboarding                                                 # terminal view of pods, logs, services
+make status                                                       # ArgoCD applications and pods
+```
+
+Flow to explain: Git (`main`) is the source of truth; `deploy/argocd/root.yaml` points at `deploy/argocd/apps`, each Application renders `deploy/overlays/local/<name>` (Kustomize base plus overlay) into the `onboarding` namespace; service-a reaches service-b through the Service DNS name `http://service-b`.
+
+### Rolling out a code change
+
+There is no CI: pushing to `main` does not build Java or an image. Commit the code, then run `make release SERVICE=<name> ARGS="--push"`; ArgoCD picks up the new tag (it polls about every 3 minutes, or press Refresh). Tags are quoted in the overlays so an all-digit SHA stays a string.
 
 ## Releasing a new version
 
@@ -75,7 +116,7 @@ make up
 | `services/service-a`, `services/service-b` | Quarkus 3.40 services (Java 21), tests, Dockerfile |
 | `deploy/base`, `deploy/overlays`, `deploy/argocd` | Kustomize base, overlays, ArgoCD Applications |
 | `deploy/local-config.json` | Input of the local configuration renderer (Confys Local) |
-| `scripts/`, `Makefile` | `up`, `down`, `release` |
+| `scripts/`, `Makefile` | `up`, `down`, `release`, `service-down`, `service-up` |
 | `doc/spec/B2-5095/spec.md` | Functional specification (approved) |
 | `doc/plan/B2-5095/plan.md` | Implementation plan and its deviations |
 | `doc/test/B2-5095/test-report.md` | Verification report with the conformance matrix |

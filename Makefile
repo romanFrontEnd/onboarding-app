@@ -1,4 +1,4 @@
-.PHONY: up down release forward status
+.PHONY: up down release forward status service-down service-up
 
 up:
 	scripts/up.sh
@@ -16,3 +16,17 @@ forward:
 status:
 	kubectl -n argocd get applications
 	kubectl -n onboarding get pods
+
+# make service-down SERVICE=service-b : emulate an outage (pauses ArgoCD auto-sync, scales to 0)
+service-down:
+	-kubectl -n argocd patch app onboarding-root --type json -p '[{"op":"remove","path":"/spec/syncPolicy/automated"}]'
+	-kubectl -n argocd patch app $(SERVICE) --type json -p '[{"op":"remove","path":"/spec/syncPolicy/automated"}]'
+	kubectl -n onboarding scale deploy/$(SERVICE) --replicas=0
+
+# make service-up SERVICE=service-b : restore GitOps; ArgoCD resyncs the replicas from Git
+service-up:
+	kubectl apply -f deploy/argocd/root.yaml
+	kubectl -n argocd annotate app onboarding-root argocd.argoproj.io/refresh=hard --overwrite
+	@until kubectl -n argocd get app $(SERVICE) -o jsonpath='{.spec.syncPolicy.automated}' 2>/dev/null | grep -q prune; do sleep 2; done
+	kubectl -n argocd annotate app $(SERVICE) argocd.argoproj.io/refresh=hard --overwrite
+	kubectl -n onboarding rollout status deploy/$(SERVICE) --timeout=180s
