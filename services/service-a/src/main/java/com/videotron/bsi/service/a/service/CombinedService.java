@@ -8,6 +8,7 @@ import static com.videotron.bsi.service.a.exception.ErrorCode.GENERIC_ERROR;
 import java.util.UUID;
 
 // Third-party libraries
+import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.instrumentation.annotations.WithSpan;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -99,6 +100,7 @@ public class CombinedService {
             headerParameter.setXTransactionId(UUID.randomUUID().toString());
         }
         LoggingUtils.setLoggingContextField(X_TRANSACTION_ID, headerParameter.getXTransactionId());
+        Span.current().setAttribute("transaction.id", headerParameter.getXTransactionId());
         return headerParameter.getXTransactionId();
     }
 }
