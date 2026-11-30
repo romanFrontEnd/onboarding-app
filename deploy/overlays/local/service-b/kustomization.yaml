@@ -5,5 +5,5 @@ resources:
   - ../../../base/service-b
 images:
   - name: service-b
-    newTag: 0999763
+    newTag: "0999763"
 

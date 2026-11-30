@@ -21,7 +21,7 @@ TAG="$(git log -1 --format=%h -- "services/$SERVICE")"
 [ -n "$TAG" ] || { echo "services/$SERVICE has no commit yet" >&2; exit 1; }
 git diff --quiet HEAD -- "services/$SERVICE" || { echo "Uncommitted changes in services/$SERVICE: commit them first" >&2; exit 1; }
 
-PINNED="$(sed -n 's/^ *newTag: *//p' "$OVERLAY")"
+PINNED="$(sed -n 's/^ *newTag: *//p' "$OVERLAY" | tr -d '"')"
 if [ "$MODE" = "--load-only" ] && [ "$PINNED" != "$TAG" ]; then
   echo "Overlay pins $PINNED but services/$SERVICE is at $TAG: run 'make release SERVICE=$SERVICE'" >&2
   exit 1
@@ -46,7 +46,7 @@ echo "$SERVICE:$TAG is loaded in minikube"
 
 [ "$MODE" = "--load-only" ] && exit 0
 
-perl -pi -e "s/newTag: .*/newTag: $TAG/" "$OVERLAY"
+TAG="$TAG" perl -pi -e 's/newTag: .*/newTag: "$ENV{TAG}"/' "$OVERLAY"
 echo "Pinned $SERVICE:$TAG in $OVERLAY"
 
 if [ "$MODE" = "--commit" ] || [ "$MODE" = "--push" ]; then
