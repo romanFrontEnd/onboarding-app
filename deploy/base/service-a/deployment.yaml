@@ -32,7 +32,9 @@ spec:
             - name: SERVICE_B_RETRY_BACKOFF
               value: "200"
             - name: QUARKUS_OTEL_SDK_DISABLED
-              value: "true"
+              value: "false"
+            - name: QUARKUS_OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://jaeger:4318"
           readinessProbe:
             httpGet:
               path: /q/health/ready
