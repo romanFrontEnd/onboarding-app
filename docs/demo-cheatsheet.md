@@ -20,6 +20,42 @@ kubectl kustomize deploy/overlays/example/service-a                            #
 ```
 Say: Git `main` is the source of truth. `root.yaml` -> `deploy/argocd/apps` -> `deploy/overlays/local/<svc>` (base + overlay).
 
+### k9s quick keys
+`k9s -n onboarding` opens the pod list. `?` shows every key for the current view.
+
+| Where | Key | Does |
+|---|---|---|
+| Anywhere | `Esc` | **one step back** (logs -> pods, describe -> pods, clears a filter) |
+| | `:pods` `:deploy` `:svc` `:ev` `:ns` | switch view (Enter); `:applications` shows ArgoCD apps |
+| | `:q` or `Ctrl-c` | quit |
+| | `/text` then Enter | filter the current list or log (regex) |
+| Pod list | `Enter` | open the pod's containers |
+| | `l` / `p` | logs / logs of the previous (crashed) container |
+| | `d` / `y` | describe / YAML |
+| | `s` | shell into the container |
+| | `Shift-f` | port-forward |
+| | `Ctrl-k` / `Ctrl-d` | kill pod (Deployment recreates it) / delete |
+| | `0` | all namespaces |
+| Logs | `/text` | show only lines containing `text`; `Esc` clears the filter |
+| | `w` | wrap long lines |
+| | `s` | autoscroll on/off |
+| | `t` | timestamps |
+| | `f` | full screen |
+| | `Ctrl-s` | save the log to a file (k9s prints the path) |
+
+Example: pods -> highlight `service-a` -> `l` -> `/demo-3` -> `Esc` (filter off) -> `Esc` (back to pods).
+
+### Search logs with surrounding lines
+The k9s filter shows only the matching lines, with no context. For lines before and after a match, use `grep`:
+```bash
+kubectl -n onboarding logs deploy/service-a | grep -n -C 5 demo-3          # 5 lines before + after, with line numbers
+kubectl -n onboarding logs deploy/service-a | grep -n -B 10 -A 3 -i error   # 10 before, 3 after, case-insensitive
+kubectl -n onboarding logs deploy/service-a --since=15m | grep -C 5 demo-3  # only the last 15 minutes
+kubectl -n onboarding logs deploy/service-a -f | grep --line-buffered -C 3 demo-3   # live, Ctrl-c to stop
+kubectl -n onboarding logs deploy/service-a | less +/demo-3                 # browse: n = next match, N = previous, q = quit
+```
+`deploy/service-a` reads one pod. With 2+ replicas, pick a pod from `kubectl -n onboarding get pods` and use `pod/<name>`.
+
 ## 2. Send a request and trace it
 ```bash
 curl -H "X-Transaction-Id: demo-3" "http://localhost:8080/api/v1/combined?name=Roman"
