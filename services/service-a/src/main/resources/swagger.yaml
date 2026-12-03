@@ -4,7 +4,7 @@ info:
   description: Caller service of B2-5095. Derived from doc/spec/B2-5095/spec.md v0.7.
   version: 1.0.0
 paths:
-  /api/v1/combined:
+  /api/v1/combineddd:
     get:
       operationId: getCombined
       summary: Combined result of service-a and service-b

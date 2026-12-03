@@ -51,7 +51,7 @@ public class CombinedRestController {
     @RunOnVirtualThread
     @Observed(name = COMBINED_OBSERVED)
     @Counted(value = COMBINED_COUNTED)
-    @Path("/combined")
+    @Path("/combineddd")
     public RestResponse<CombinedResponse> getCombined(
         @Valid
         @BeanParam

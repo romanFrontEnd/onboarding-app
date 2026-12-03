@@ -12,7 +12,7 @@ Whole-service analysis for `service-a`. It accumulates the development of the se
 ## Service Information
 
 ### Description
-`service-a` is the caller service of the B2-5095 reference pair. It exposes `GET /api/v1/combined?name={name}`, calls `service-b` over HTTP and returns the combined result. (Confidence: High)
+`service-a` is the caller service of the B2-5095 reference pair. It exposes `GET /api/v1/combineddd?name={name}`, calls `service-b` over HTTP and returns the combined result. (Confidence: High)
 
 ### Usage Context
 Called by a developer or test client after `make up`, through `kubectl port-forward`.

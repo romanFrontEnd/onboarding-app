@@ -77,7 +77,7 @@ Classes still at 0% lines: service-a `CombinedException`, `CombinedExceptionHand
 
 | Endpoint | Exercising test | Verdict |
 |----------|-----------------|---------|
-| A `GET /api/v1/combined` | service-a Cucumber SC-001 to SC-008, 016, 017, 018, 020 | covered |
+| A `GET /api/v1/combineddd` | service-a Cucumber SC-001 to SC-008, 016, 017, 018, 020 | covered |
 | A `GET /q/health/live` | service-a Cucumber Background step | covered |
 | A `GET /q/health/ready` | service-a Cucumber SC-009 | covered |
 | B `GET /api/v1/hello` | service-b Cucumber SC-010, 021, 022; `HelloServiceTest` | covered |

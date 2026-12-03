@@ -57,7 +57,7 @@ kubectl -n onboarding logs deploy/service-a | less +/demo-3                 # br
 
 ## 2. Send a request and trace it
 ```bash
-curl -H "X-Transaction-Id: demo-3" "http://localhost:8080/api/v1/combined?name=Roman"
+curl -H "X-Transaction-Id: demo-3" "http://localhost:8080/api/v1/combineddd?name=Roman"
 open http://localhost:16686
 ```
 Jaeger: Service `service-a`, Tags `transaction.id=demo-3`, Find Traces. Expect 5 spans over service-a and service-b.
@@ -68,11 +68,11 @@ kubectl -n onboarding logs deploy/service-a | grep demo-3      # log line has tr
 ## 3. Service outage
 ```bash
 make service-down SERVICE=service-b
-curl -i -H "X-Transaction-Id: down-1" "http://localhost:8080/api/v1/combined?name=Roman"   # 503 SERVICE_B_UNAVAILABLE
+curl -i -H "X-Transaction-Id: down-1" "http://localhost:8080/api/v1/combineddd?name=Roman"   # 503 SERVICE_B_UNAVAILABLE
 kubectl -n onboarding get pods                                                              # service-b gone, service-a Ready
 # Jaeger: transaction.id=down-1 shows the failed call
 make service-up SERVICE=service-b
-curl -H "X-Transaction-Id: up-1" "http://localhost:8080/api/v1/combined?name=Roman"        # 200 again
+curl -H "X-Transaction-Id: up-1" "http://localhost:8080/api/v1/combineddd?name=Roman"        # 200 again
 ```
 
 ## 4. Roll out a code change (no CI, manual)

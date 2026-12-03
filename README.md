@@ -2,7 +2,7 @@
 
 Reference implementation for Jira ticket **B2-5095**: two Quarkus services talking HTTP, deployed to a local minikube cluster and managed declaratively by ArgoCD from this repository.
 
-- **service-a** (caller): `GET /api/v1/combined?name=Roman` calls service-b and returns a combined result.
+- **service-a** (caller): `GET /api/v1/combineddd?name=Roman` calls service-b and returns a combined result.
 - **service-b** (callee): `GET /api/v1/hello?name=Roman` returns a greeting.
 
 ```mermaid
@@ -26,7 +26,7 @@ The scripts pick JDK 21 on macOS with `/usr/libexec/java_home -v 21`; set `JAVA_
 make up          # minikube profile "onboarding", ArgoCD (pinned), both images, root Application
 make status      # ArgoCD applications and pods
 make forward-all # background port-forwards: service-a :8080, Jaeger :16686, ArgoCD :8443 (re-run after a release)
-curl -H "X-Transaction-Id: demo-1" "http://localhost:8080/api/v1/combined?name=Roman"
+curl -H "X-Transaction-Id: demo-1" "http://localhost:8080/api/v1/combineddd?name=Roman"
 make down        # deletes the minikube profile and everything in it
 ```
 
@@ -53,10 +53,10 @@ make down        # deletes the minikube profile and everything in it
 
 ```bash
 make forward-all                                                  # service-a :8080, Jaeger UI :16686, ArgoCD :8443
-curl -H "X-Transaction-Id: demo-3" "http://localhost:8080/api/v1/combined?name=Roman"
+curl -H "X-Transaction-Id: demo-3" "http://localhost:8080/api/v1/combineddd?name=Roman"
 ```
 
-In Jaeger pick service `service-a`, put `transaction.id=demo-3` in the Tags box and click Find Traces. The trace has 5 spans across both services: `GET /api/v1/combined`, `getCombined`, the client call `GET /api/v1/hello`, then `GET /api/v1/hello` and `getHello` in service-b. Only requests sent after the `transaction.id` change are searchable this way.
+In Jaeger pick service `service-a`, put `transaction.id=demo-3` in the Tags box and click Find Traces. The trace has 5 spans across both services: `GET /api/v1/combineddd`, `getCombined`, the client call `GET /api/v1/hello`, then `GET /api/v1/hello` and `getHello` in service-b. Only requests sent after the `transaction.id` change are searchable this way.
 
 ### Tracing with Jaeger
 
@@ -66,7 +66,7 @@ Jaeger all-in-one is deployed by ArgoCD (`deploy/base/jaeger`, `deploy/overlays/
 
 ```bash
 make service-down SERVICE=service-b   # pauses ArgoCD auto-sync on onboarding-root and the service, scales to 0
-curl -i "http://localhost:8080/api/v1/combined?name=Roman"   # 503 SERVICE_B_UNAVAILABLE after the 2 s timeout and 2 retries
+curl -i "http://localhost:8080/api/v1/combineddd?name=Roman"   # 503 SERVICE_B_UNAVAILABLE after the 2 s timeout and 2 retries
 make service-up SERVICE=service-b     # re-applies deploy/argocd/root.yaml (auto-sync back), ArgoCD restores the replicas
 ```
 

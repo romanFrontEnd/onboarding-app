@@ -49,7 +49,7 @@ sequenceDiagram
     participant Client
     participant A as service-a
     participant B as service-b
-    Client->>A: GET /api/v1/combined?name=Roman (X-Transaction-Id)
+    Client->>A: GET /api/v1/combineddd?name=Roman (X-Transaction-Id)
     A->>B: GET /api/v1/hello?name=Roman (X-Transaction-Id)
     alt B responds in time
         B-->>A: 200 message
@@ -81,7 +81,7 @@ graph TD
 | Service | Endpoint | Success response |
 |---|---|---|
 | B | `GET /api/v1/hello?name={name}` | `200 {"message":"Hello, Roman","service":"service-b","version":"1.0.0"}` |
-| A | `GET /api/v1/combined?name={name}` | `200 {"name":"Roman","service-a":{"service":"service-a","version":"1.0.0"},"service-b":{"message":"Hello, Roman","version":"1.0.0"}}` |
+| A | `GET /api/v1/combineddd?name={name}` | `200 {"name":"Roman","service-a":{"service":"service-a","version":"1.0.0"},"service-b":{"message":"Hello, Roman","version":"1.0.0"}}` |
 
 Health endpoints are `/q/health/live` and `/q/health/ready`. The readiness of A does not depend on B.
 
