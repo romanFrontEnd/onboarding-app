@@ -5,5 +5,5 @@ resources:
   - ../../../base/service-a
 images:
   - name: service-a
-    newTag: "1.0.0-2eea1b2"
+    newTag: "1.0.0-a9a21cc"
 
