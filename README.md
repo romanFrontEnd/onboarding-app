@@ -25,7 +25,7 @@ The scripts pick JDK 21 on macOS with `/usr/libexec/java_home -v 21`; set `JAVA_
 ```bash
 make up          # minikube profile "onboarding", ArgoCD (pinned), both images, root Application
 make status      # ArgoCD applications and pods
-make forward     # service-a on http://localhost:8080 (port-forward)
+make forward-all # background port-forwards: service-a :8080, Jaeger :16686, ArgoCD :8443 (re-run after a release)
 curl -H "X-Transaction-Id: demo-1" "http://localhost:8080/api/v1/combined?name=Roman"
 make down        # deletes the minikube profile and everything in it
 ```
@@ -52,8 +52,7 @@ make down        # deletes the minikube profile and everything in it
 ### Send a request and trace it
 
 ```bash
-make forward &                                                    # service-a on http://localhost:8080
-kubectl -n onboarding port-forward svc/jaeger 16686:16686 &       # Jaeger UI on http://localhost:16686
+make forward-all                                                  # service-a :8080, Jaeger UI :16686, ArgoCD :8443
 curl -H "X-Transaction-Id: demo-3" "http://localhost:8080/api/v1/combined?name=Roman"
 ```
 
@@ -116,7 +115,7 @@ make up
 | `services/service-a`, `services/service-b` | Quarkus 3.40 services (Java 21), tests, Dockerfile |
 | `deploy/base`, `deploy/overlays`, `deploy/argocd` | Kustomize base, overlays, ArgoCD Applications |
 | `deploy/local-config.json` | Input of the local configuration renderer (Confys Local) |
-| `scripts/`, `Makefile` | `up`, `down`, `release`, `service-down`, `service-up` |
+| `scripts/`, `Makefile` | `up`, `down`, `release`, `forward-all`, `forward-stop`, `service-down`, `service-up` |
 | `doc/spec/B2-5095/spec.md` | Functional specification (approved) |
 | `doc/plan/B2-5095/plan.md` | Implementation plan and its deviations |
 | `doc/test/B2-5095/test-report.md` | Verification report with the conformance matrix |

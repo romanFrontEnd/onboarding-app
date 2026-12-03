@@ -1,4 +1,4 @@
-.PHONY: up down release forward status service-down service-up
+.PHONY: up down release forward forward-all forward-stop status service-down service-up
 
 up:
 	scripts/up.sh
@@ -12,6 +12,13 @@ release:
 
 forward:
 	kubectl -n onboarding port-forward svc/service-a 8080:80
+
+# make forward-all : (re)start service-a :8080, Jaeger :16686, ArgoCD :8443 in the background; run again after a release
+forward-all:
+	scripts/forward.sh
+
+forward-stop:
+	scripts/forward.sh stop
 
 status:
 	kubectl -n argocd get applications

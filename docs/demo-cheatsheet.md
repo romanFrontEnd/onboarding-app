@@ -3,9 +3,8 @@
 ## 0. Before the demo
 ```bash
 make status                                                    # all ArgoCD apps Synced/Healthy, pods Running
-make forward &                                                 # service-a   -> http://localhost:8080
-kubectl -n onboarding port-forward svc/jaeger 16686:16686 &    # Jaeger UI   -> http://localhost:16686
-kubectl -n argocd port-forward svc/argocd-server 8443:443 &    # ArgoCD UI   -> https://localhost:8443 (admin)
+make forward-all                                               # background: service-a :8080, Jaeger :16686, ArgoCD :8443 (admin)
+                                                               # re-run after every release; make forward-stop to stop them
 kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d; echo
 ```
 Cold start: `make up` (minikube, ArgoCD, images, root app). Tear down: `make down`.
@@ -82,13 +81,14 @@ Image tag = `<pom version>-<sha>`, e.g. `service-a:1.0.0-0999763`. Bump `<versio
 git commit -am "change service-a"                       # commit the code (and any pom version bump) first
 make release SERVICE=service-a ARGS="--push"            # build, load into minikube, pin newTag, push to main
 make status                                             # ArgoCD syncs within ~3 min (press Refresh in the UI)
+make forward-all                                        # the old port-forward died with the old pod
 kubectl -n onboarding get deploy service-a -o jsonpath='{.spec.template.spec.containers[0].image}'; echo
 ```
 
 ## Troubleshooting
 | Symptom | Fix |
 |---|---|
-| curl: connection refused | restart the port-forward (`make forward &`) |
-| No traces in Jaeger | send a new request, widen Lookback, check `kubectl -n onboarding get pods` |
+| curl: connection refused | the pod was replaced (release, restart): `make forward-all` |
+| No traces in Jaeger / service missing in the list | Jaeger keeps traces in memory, a pod restart wipes them: send a new request, widen Lookback |
 | Pod `ErrImageNeverPull` | image not loaded: `make release SERVICE=<name>` |
 | App `Unknown` in ArgoCD | `kubectl -n argocd get app <name> -o jsonpath='{.status.conditions[0].message}'` |
