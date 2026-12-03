@@ -8,7 +8,7 @@ Reference implementation for Jira ticket **B2-5095**: two Quarkus services talki
 ```mermaid
 graph TD
     Dev[Developer] -->|git push| GH[GitHub romanFrontEnd/onboarding-app, branch main]
-    Dev -->|minikube image load, tag = git short SHA| MK[minikube, Docker driver]
+    Dev -->|minikube image load, tag = pom version + git short SHA| MK[minikube, Docker driver]
     Argo[ArgoCD v3.6.3] -->|poll and sync| GH
     Argo --> A[service-a]
     Argo --> B[service-b]
@@ -96,7 +96,7 @@ make release SERVICE=service-a ARGS="--commit" # also commit the tag bump
 make release SERVICE=service-a ARGS="--push"   # commit and push to main (set DEPLOY_BRANCH to override)
 ```
 
-The tag is the short SHA of the last commit touching `services/<service>`. The order is enforced: build, load, confirm the image in the cluster, only then change Git. If any step fails, nothing is committed.
+The tag is `<version>-<sha>`, e.g. `1.0.0-0999763`: the project version from `services/<service>/pom.xml` (bump it for a meaningful change) plus the short SHA of the last commit touching `services/<service>`. The SHA keeps every tag unique, even if the version is not bumped. The order is enforced: build, load, confirm the image in the cluster, only then change Git. If any step fails, nothing is committed.
 
 ## Private repository
 

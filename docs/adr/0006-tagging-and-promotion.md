@@ -8,7 +8,7 @@
 AC4: images use immutable tags; a new version is deployed by a Git change that ArgoCD picks up, never by re-pushing a mutable tag.
 
 ## Decision
-- Tag = short SHA of the last commit that touched `services/<service>`. Deterministic, unique, never reused.
+- Tag = `<version>-<sha>`, e.g. `1.0.0-0999763`. `<version>` is the project version in `services/<service>/pom.xml`, bumped by hand (semver) for a meaningful change; `<sha>` is the short SHA of the last commit that touched `services/<service>`. The version makes the tag readable; the SHA keeps it deterministic, unique and never reused, even when the version is not bumped.
 - `scripts/release.sh` order: build, `minikube image load`, confirm the image with `minikube image ls`, pin the tag in `deploy/overlays/local/<service>/kustomization.yaml`, then commit and push. A failed step stops before Git changes (scenario SC-013).
 - ArgoCD tracks `main`. Promotion is a Git commit on `main`; the Applications sync automatically (prune and self-heal).
 - Deployments use `imagePullPolicy: Never`, so a missing image fails fast (`ErrImageNeverPull`) instead of pulling from a network.

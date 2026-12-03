@@ -77,8 +77,9 @@ curl -H "X-Transaction-Id: up-1" "http://localhost:8080/api/v1/combined?name=Rom
 ```
 
 ## 4. Roll out a code change (no CI, manual)
+Image tag = `<pom version>-<sha>`, e.g. `service-a:1.0.0-0999763`. Bump `<version>` in `services/<svc>/pom.xml` for a meaningful change (1.0.1 fix, 1.1.0 feature, 2.0.0 breaking); the SHA changes on every code commit anyway.
 ```bash
-git commit -am "change service-a"                       # commit the code first
+git commit -am "change service-a"                       # commit the code (and any pom version bump) first
 make release SERVICE=service-a ARGS="--push"            # build, load into minikube, pin newTag, push to main
 make status                                             # ArgoCD syncs within ~3 min (press Refresh in the UI)
 kubectl -n onboarding get deploy service-a -o jsonpath='{.spec.template.spec.containers[0].image}'; echo

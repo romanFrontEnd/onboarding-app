@@ -6,7 +6,9 @@
 #   scripts/release.sh <service> --commit     also commit the tag bump
 #   scripts/release.sh <service> --push       commit and push HEAD to the branch ArgoCD tracks (main, or $DEPLOY_BRANCH)
 #
-# The tag is the short SHA of the last commit that touched services/<service>: immutable, never re-pushed.
+# The tag is <version>-<sha>, e.g. 1.0.0-0999763: <version> is the project version in services/<service>/pom.xml
+# (bump it by hand for a meaningful change), <sha> is the short SHA of the last commit that touched
+# services/<service>. The SHA keeps every tag unique and immutable, even when the version is not bumped.
 # Order is enforced: build, load, confirm the image in the cluster, only then change Git.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -17,9 +19,14 @@ MODE="${2:-bump}"
 case "$SERVICE" in service-b|service-a) ;; *) echo "Unknown service: $SERVICE" >&2; exit 1;; esac
 
 OVERLAY="deploy/overlays/local/$SERVICE/kustomization.yaml"
-TAG="$(git log -1 --format=%h -- "services/$SERVICE")"
-[ -n "$TAG" ] || { echo "services/$SERVICE has no commit yet" >&2; exit 1; }
+SHA="$(git log -1 --format=%h -- "services/$SERVICE")"
+[ -n "$SHA" ] || { echo "services/$SERVICE has no commit yet" >&2; exit 1; }
 git diff --quiet HEAD -- "services/$SERVICE" || { echo "Uncommitted changes in services/$SERVICE: commit them first" >&2; exit 1; }
+# Project version: the first <version> after the project's own <artifactId> (not a parent's or a dependency's).
+VERSION="$(awk -v a="<artifactId>$SERVICE</artifactId>" 'index($0,a){f=1;next} f&&/<version>/{gsub(/.*<version>|<\/version>.*/,"");print;exit}' "services/$SERVICE/pom.xml")"
+[ -n "$VERSION" ] || { echo "No <version> found in services/$SERVICE/pom.xml" >&2; exit 1; }
+TAG="$VERSION-$SHA"
+[[ "$TAG" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] || { echo "Invalid image tag: $TAG (check <version> in the pom)" >&2; exit 1; }
 
 PINNED="$(sed -n 's/^ *newTag: *//p' "$OVERLAY" | tr -d '"')"
 if [ "$MODE" = "--load-only" ] && [ "$PINNED" != "$TAG" ]; then
